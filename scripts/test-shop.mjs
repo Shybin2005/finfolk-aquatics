@@ -18,6 +18,8 @@ const env = {
   FINFOLK_MANAGER_SETUP_KEY: setupKey,
   NETLIFY: "",
   RESEND_API_KEY: "",
+  GMAIL_USER: "",
+  GMAIL_APP_PASSWORD: "",
   WA_ACCESS_TOKEN: "",
   RAZORPAY_KEY_ID: "",
   NODE_ENV: "production",

@@ -1,11 +1,26 @@
+import { createTransport } from "nodemailer";
 import { randomBytes } from "node:crypto";
 import { getDb } from "../db";
 import { mailTokens } from "../db/schema";
 import { digest } from "./account-auth";
 
-export const enabled = () =>
-  !!(process.env.SHOP_URL?.trim().startsWith("https://") &&
-    process.env.MAIL_FROM?.trim() && process.env.RESEND_API_KEY?.trim());
+const gmail = () => ({
+  user: process.env.GMAIL_USER?.trim() || "",
+  pass: process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "") || "",
+});
+
+export function configIssue() {
+  const { user, pass } = gmail();
+  if (!process.env.SHOP_URL?.trim().startsWith("https://")) return "SHOP_URL";
+  if (user || pass) {
+    if (!/^[a-z0-9.]+@gmail\.com$/i.test(user)) return "GMAIL_USER";
+    if (!/^[a-z0-9]{16}$/i.test(pass)) return "GMAIL_APP_PASSWORD";
+    return "";
+  }
+  if (!process.env.MAIL_FROM?.trim()) return "MAIL_FROM";
+  return process.env.RESEND_API_KEY?.trim() ? "" : "RESEND_API_KEY";
+}
+export const enabled = () => !configIssue();
 
 export class MailFailure extends Error {}
 
@@ -15,10 +30,15 @@ export async function mail(user: { id: string; email: string }, kind: "verify" |
     console.error("[Finfolk mail]", kind, code);
     throw new MailFailure(code);
   }
+  const issue = configIssue();
+  if (issue) return fail(issue);
+  const { user: sender, pass } = gmail();
   const key = process.env.RESEND_API_KEY?.trim();
   const from = process.env.MAIL_FROM?.trim();
-  if (!key || !/^re_[!-~]+$/.test(key) || /["']/.test(key)) fail("KEY_FORMAT");
-  if (!from || !from.includes("@") || /[\r\n]/.test(from)) fail("SENDER_FORMAT");
+  if (!sender) {
+    if (!key || !/^re_[!-~]+$/.test(key) || /["']/.test(key)) fail("KEY_FORMAT");
+    if (!from || !from.includes("@") || /[\r\n]/.test(from)) fail("SENDER_FORMAT");
+  }
   let url: URL;
   try {
     const base = new URL(process.env.SHOP_URL?.trim() || "");
@@ -38,6 +58,36 @@ export async function mail(user: { id: string; email: string }, kind: "verify" |
   url.hash = token;
   const action = kind === "reset" ? "Reset your password" :
     "Verify your email and confirm your password";
+  const subject = "Finfolk Aquatics | " + action;
+  const text = action + " within 30 minutes. Open this link to choose a password.\n\n" +
+    url.href + "\n\nIf you did not request this, ignore this email.";
+  if (sender) {
+    const transport = createTransport({
+      host: "smtp.gmail.com", port: 465, secure: true,
+      auth: { user: sender, pass },
+      tls: { minVersion: "TLSv1.2", rejectUnauthorized: true },
+      connectionTimeout: 7000, greetingTimeout: 6000, socketTimeout: 10000,
+      disableUrlAccess: true, disableFileAccess: true,
+    });
+    try {
+      const result = await transport.sendMail({
+        from: { name: "Finfolk Aquatics", address: sender },
+        to: [{ name: "", address: user.email }], subject, text,
+      });
+      if (!result.accepted?.length) return fail("SMTP_REJECTED");
+      console.info("[Finfolk mail]", kind, "GMAIL_ACCEPTED");
+      return;
+    } catch (error) {
+      if (error instanceof MailFailure) throw error;
+      const e = error as { code?: string; responseCode?: number };
+      const category = ["EAUTH", "ETIMEDOUT", "ECONNECTION", "EDNS", "ESOCKET",
+        "ETLS", "EENVELOPE", "EMESSAGE"].find(v => v === e?.code) || "FAILED";
+      const status = Number.isInteger(e?.responseCode) ? "_" + e.responseCode : "";
+      return fail("SMTP_" + category + status);
+    } finally {
+      transport.close();
+    }
+  }
   const signal = AbortSignal.timeout(10000);
   let response: Response;
   try {
@@ -49,9 +99,7 @@ export async function mail(user: { id: string; email: string }, kind: "verify" |
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from, to: [user.email], subject: "Finfolk Aquatics | " + action,
-        text: action + " within 30 minutes. Open " + url.href +
-          " and choose a password. If you did not request this, ignore this email.",
+        from, to: [user.email], subject, text,
       }),
     });
   } catch {

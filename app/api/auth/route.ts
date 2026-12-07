@@ -1,4 +1,4 @@
-import { mail, enabled, MailFailure } from "../../../lib/mail";
+import { mail, enabled, configIssue, MailFailure } from "../../../lib/mail";
 import { cookies } from "next/headers";
 import { eq, lt, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -64,9 +64,9 @@ export async function POST(req: Request) {
     res.headers.set("Set-Cookie", cookieName + "=; Max-Age=0" + attrs);
     return res;
   }
-  if (process.env.NETLIFY && !enabled()) {
-    console.error("[Finfolk mail] CONFIG", !process.env.SHOP_URL?.trim().startsWith("https://") ?
-      "SHOP_URL" : !process.env.MAIL_FROM?.trim() ? "MAIL_FROM" : "RESEND_API_KEY");
+  if ((process.env.NETLIFY || process.env.TURSO_DATABASE_URL?.startsWith("libsql://") ||
+       process.env.GMAIL_USER || process.env.GMAIL_APP_PASSWORD) && !enabled()) {
+    console.error("[Finfolk mail] CONFIG", configIssue());
     return json({ error: "Shop email setup is incomplete." }, 503);
   }
   if (body?.mode === "reset") {
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
       return json({ error: "Use a password of at least 12 characters." }, 400);
     if (user)
       return json(
-        { error: "This email cannot be registered. Try signing in." },
+        { error: "This email already has an account. Sign in to continue verification or use Forgot password." },
         409,
       );
     const reserved = email === managerEmail(),

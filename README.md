@@ -50,8 +50,8 @@ npm run dev
 | TURSO_DATABASE_URL | Production libsql:// database URL |
 | TURSO_AUTH_TOKEN | Turso database token with read/write access |
 | SHOP_URL | Exact public HTTPS origin for account links |
-| MAIL_FROM | Verified Resend sender email |
-| RESEND_API_KEY | Private Resend API key |
+| GMAIL_USER | Dedicated sender address ending in @gmail.com |
+| GMAIL_APP_PASSWORD | Secret 16-character Google app password for this sender |
 | FINFOLK_MANAGER_EMAIL | Email reserved for your manager |
 | FINFOLK_MANAGER_SETUP_KEY | Generate a fresh private key with the command below |
 
@@ -65,7 +65,9 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 ## Integrations and launch checklist
 
-- Local development works without email keys. With email configured, first login requires inbox confirmation. Password recovery uses single-use links valid for 30 minutes. Netlify sign-in requires all three email settings. Test email delivery with the actual domain.
+- Local development works without email keys. With email configured, first login requires inbox confirmation. Password recovery uses single-use links valid for 30 minutes. Use SHOP_URL and both Gmail settings on Netlify. In your dedicated Google account enable 2-Step Verification, then open https://myaccount.google.com/apppasswords and generate an app password for Finfolk. Use the app password only in Netlify Production as a secret. Never use the regular Google password. Keep the sender separate from the manager login. Redeploy after changing environment variables.
+- Gmail SMTP uses TLS on port 465. Test delivery from Netlify to a different mailbox. Existing unverified customers can use Forgot password to verify and set a new password. Check the function log for GMAIL_ACCEPTED or SMTP error codes without sharing credentials or email links. Acceptance alone does not confirm inbox delivery. For an authentication error, check the sender and its app password. Gmail may limit sending or block unusual sign-ins.
+- Alternatively, remove both Gmail variables and set MAIL_FROM and RESEND_API_KEY for Resend. Use a verified sending domain for customer delivery. If either Gmail setting is present, the app requires both and does not retry via Resend.
 - Manual UPI and cash on delivery need no gateway. Optional Razorpay requires RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET. Configure payment.captured events at /api/razorpay with the matching webhook secret. Test a signed capture, a failed payment, a duplicate event, and a payment arriving after cancellation in test mode before enabling live keys.
 - Optional WhatsApp updates require WA_PHONE_ID, WA_ACCESS_TOKEN, WA_API_VERSION, WA_TEMPLATE and WA_LANGUAGE. Use an approved template with order number and status as two body parameters. Customers opt in at checkout. Verify delivery in a test account. Notifications are best effort and have no automatic retry queue.
 - Run npm run backup for a private local snapshot in ~/Finfolk-Backups. The first npm run dev each UTC day also takes a snapshot if the local database exists. Protect these files. To test recovery, restore a copy into a separate project with the server stopped, run npm run db:migrate and inspect the restored records. For production, configure Turso retention, scheduled off-site backups and a restore test with your provider. Local snapshots do not cover Turso.
