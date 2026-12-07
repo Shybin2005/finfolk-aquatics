@@ -1,0 +1,118 @@
+[
+  {
+    "id": "betta",
+    "name": "Halfmoon Betta",
+    "category": "Freshwater",
+    "section": "fish",
+    "unit": "Single fish",
+    "detail": "Betta splendens",
+    "price": 349,
+    "care": {
+      "tank": "80 L or more",
+      "temperature": "25–27 °C",
+      "compatibility": "Keep a single male. Avoid fin nippers and other male bettas.",
+      "care": "Provide a lid, gentle flow and shaded resting spots.",
+      "beginner": true
+    }
+  },
+  {
+    "id": "clownfish",
+    "name": "Ocellaris Clownfish",
+    "category": "Marine",
+    "section": "fish",
+    "unit": "Pair",
+    "detail": "Amphiprion ocellaris",
+    "price": 1599,
+    "care": {
+      "tank": "115 L or more",
+      "temperature": "24–26 °C",
+      "compatibility": "Keep a compatible pair with peaceful marine fish.",
+      "care": "Use a mature saltwater tank with shelter and stable salinity.",
+      "beginner": false
+    }
+  },
+  {
+    "id": "tetra",
+    "name": "Neon Tetras",
+    "category": "Freshwater",
+    "section": "fish",
+    "unit": "Group of 6",
+    "detail": "Paracheirodon innesi",
+    "price": 299,
+    "care": {
+      "tank": "75 L or more",
+      "temperature": "22–26 °C",
+      "compatibility": "School of six or more with small peaceful fish.",
+      "care": "Provide plant cover and open swimming space.",
+      "beginner": true
+    }
+  },
+  {
+    "id": "guppy",
+    "name": "Fancy Guppies",
+    "category": "Freshwater",
+    "section": "fish",
+    "unit": "Pair",
+    "detail": "Poecilia reticulata",
+    "price": 199,
+    "care": {
+      "tank": "75 L or more",
+      "temperature": "24–26 °C",
+      "compatibility": "Keep with peaceful fish that do not nip fins.",
+      "care": "Provide plant cover and monitor breeding in mixed groups.",
+      "beginner": true
+    }
+  },
+  {
+    "id": "goby",
+    "name": "Yellow Watchman Goby",
+    "category": "Marine",
+    "section": "fish",
+    "unit": "Single fish",
+    "detail": "Cryptocentrus cinctus",
+    "price": 899,
+    "care": {
+      "tank": "115 L or more",
+      "temperature": "24–26 °C",
+      "compatibility": "Avoid competing burrow-dwelling gobies in small tanks.",
+      "care": "Provide sand, secure rockwork and a fitted lid.",
+      "beginner": false
+    }
+  },
+  {
+    "id": "filter",
+    "name": "Sponge Filter",
+    "category": "Equipment",
+    "section": "supplies",
+    "unit": "1 filter",
+    "detail": "Air-driven filtration",
+    "price": 249
+  },
+  {
+    "id": "fern",
+    "name": "Java Fern",
+    "category": "Plants",
+    "section": "supplies",
+    "unit": "1 plant",
+    "detail": "Freshwater aquascaping",
+    "price": 179
+  },
+  {
+    "id": "light",
+    "name": "Aquarium LED Light",
+    "category": "Equipment",
+    "section": "supplies",
+    "unit": "1 light bar",
+    "detail": "Tank lighting",
+    "price": 999
+  },
+  {
+    "id": "food",
+    "name": "Tropical Fish Flakes",
+    "category": "Food",
+    "section": "supplies",
+    "unit": "50 g jar",
+    "detail": "Flake food",
+    "price": 149
+  }
+]
