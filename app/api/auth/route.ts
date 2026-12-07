@@ -1,4 +1,4 @@
-import { mail, enabled } from "../../../lib/mail";
+import { mail, enabled, MailFailure } from "../../../lib/mail";
 import { cookies } from "next/headers";
 import { eq, lt, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -30,7 +30,7 @@ const schema = z.object({
   password: z.string().min(1).max(128),
   setupKey: z.string().max(256).optional(),
 });
-async function consume(key: string, maximum: number) {
+async function checkLimit(key: string, maximum: number) {
   const now = Date.now(),
     expires = now + 15 * 60 * 1000;
   const [row] = await getDb()
@@ -43,8 +43,11 @@ async function consume(key: string, maximum: number) {
         expires: sql`case when ${loginLimits.expires} <= ${now} then ${expires} else ${loginLimits.expires} end`,
       },
     })
-    .returning({ count: loginLimits.count });
-  return row.count <= maximum;
+    .returning({ count: loginLimits.count, expires: loginLimits.expires });
+  return row.count <= maximum ? 0 : Math.max(1, Math.ceil((row.expires - now) / 60000));
+}
+async function consume(key: string, maximum: number) {
+  return (await checkLimit(key, maximum)) === 0;
 }
 export async function POST(req: Request) {
   if (!validWrite(req)) return json({ error: "Invalid request." }, 400);
@@ -61,8 +64,11 @@ export async function POST(req: Request) {
     res.headers.set("Set-Cookie", cookieName + "=; Max-Age=0" + attrs);
     return res;
   }
-  if (process.env.NETLIFY && !enabled())
+  if (process.env.NETLIFY && !enabled()) {
+    console.error("[Finfolk mail] CONFIG", !process.env.SHOP_URL?.trim().startsWith("https://") ?
+      "SHOP_URL" : !process.env.MAIL_FROM?.trim() ? "MAIL_FROM" : "RESEND_API_KEY");
     return json({ error: "Shop email setup is incomplete." }, 503);
+  }
   if (body?.mode === "reset") {
     if (!enabled())
       return json(
@@ -147,15 +153,18 @@ export async function POST(req: Request) {
       return json({ error: "Email or password is incorrect." }, 401);
   }
   if (enabled() && !user.verifiedAt) {
-    if (!(await consume("link:" + email, 3)))
-      return json(
-        { error: "Check your inbox, or try again in 15 minutes." },
-        429,
-      );
+    const wait = await checkLimit("link:" + email, 3);
+    if (wait) {
+      console.info("[Finfolk mail] verify RATE_LIMIT");
+      return json({ error: "Verification request limit reached. Try again in " +
+        wait + (wait === 1 ? " minute." : " minutes.") }, 429);
+    }
     try {
       await mail(user, "verify");
-    } catch {
-      return json({ error: "Email unavailable. Sign in again to retry." }, 503);
+    } catch (err) {
+      const code = err instanceof MailFailure ? err.message : "INTERNAL";
+      return json({ error: "Could not send verification email (" + code +
+        "). Contact the shop with this code." }, 503);
     }
     return json({
       message: "Check your inbox to verify your email and set your password.",
